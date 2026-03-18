@@ -4,7 +4,6 @@
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as F from "effect/Function"
-import type * as ParseResult from "effect/ParseResult"
 import type { Pipeable } from "effect/Pipeable"
 import { pipeArguments } from "effect/Pipeable"
 import * as Schema from "effect/Schema"
@@ -15,7 +14,7 @@ import * as MongoError from "./MongoError.js"
 
 interface AggregationCursorFields<A, I = A, R = never> {
   cursor: MongoAggregationCursor<unknown>
-  schema: Schema.Schema<A, I, R>
+  schema: Schema.Schema<A>
 }
 
 export interface AggregationCursor<A, I = A, R = never> extends AggregationCursorFields<A, I, R>, Pipeable {
@@ -34,8 +33,8 @@ export class AggregationCursorImpl<A, I = A, R = never>
 
 export const toArray = <A, I, R>(
   cursor: AggregationCursor<A, I, R>
-): Effect.Effect<Array<A>, MongoError.MongoError | ParseResult.ParseError, R> => {
-  const decode = Schema.decodeUnknownEffect(cursor.schema)
+): Effect.Effect<Array<A>, MongoError.MongoError | Schema.SchemaError, R> => {
+  const decode = Schema.decodeUnknownEffect(cursor.schema) as (input: unknown) => Effect.Effect<A, Schema.SchemaError, R>
   return Effect.promise(() => cursor.cursor.toArray()).pipe(
     Effect.catchDefect(mongoErrorOrDie(errorSource(cursor, "toArray"))),
     Effect.flatMap(Effect.forEach((x) => decode(x)))
@@ -44,11 +43,11 @@ export const toArray = <A, I, R>(
 
 export const toStream = <A, I, R>(
   cursor: AggregationCursor<A, I, R>
-): Stream.Stream<A, MongoError.MongoError | ParseResult.ParseError, R> => {
-  const decode = Schema.decodeUnknownEffect(cursor.schema)
+): Stream.Stream<A, MongoError.MongoError | Schema.SchemaError, R> => {
+  const decode = Schema.decodeUnknownEffect(cursor.schema) as (input: unknown) => Effect.Effect<A, Schema.SchemaError, R>
   return F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStream"))),
+    Stream.catch((error) => Stream.fromEffect(mongoErrorOrDie(errorSource(cursor, "toStream"))(error))),
     Stream.mapEffect((x) => decode(x))
   )
 }

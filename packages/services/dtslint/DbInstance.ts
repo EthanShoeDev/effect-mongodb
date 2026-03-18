@@ -1,15 +1,15 @@
 import * as DbInstance from "@effect-mongodb/services/DbInstance"
 import type * as DbService from "@effect-mongodb/services/DbService"
 import * as Config from "effect/Config"
-import type * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as F from "effect/Function"
+import * as ServiceMap from "effect/ServiceMap"
 import type { MongoClient as NativeMongoClient } from "mongodb"
 
 declare const db: DbService.Tag<"MyDb">
 
 type SomeService = { url: string; name: string }
-declare const SomeService: Context.Tag<SomeService, SomeService>
+declare const SomeService: ServiceMap.Service<SomeService, SomeService>
 
 // -------------------------------------------------------------------------------------
 // layerEffect

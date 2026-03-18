@@ -40,7 +40,7 @@ export const toStream = (
 ): Stream.Stream<Document, MongoError.MongoError> =>
   F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStream")))
+    Stream.catch((error) => Stream.fromEffect(mongoErrorOrDie(errorSource(cursor, "toStream"))(error)))
   )
 
 const errorSource = (cursor: DocumentAggregationCursor, functionName: string) =>

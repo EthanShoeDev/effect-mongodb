@@ -100,7 +100,7 @@ export const findOne: {
   ): Effect.Effect<O.Option<Document>, MongoError.MongoError> =>
     F.pipe(
       Effect.promise(() => collection.collection.findOne(filter, options)),
-      Effect.map((value) => O.fromNullable(value)),
+      Effect.map((value) => O.fromNullOr(value)),
       Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "findOne")))
     )
 )
@@ -343,9 +343,9 @@ export const findOneAndReplace: {
       Effect.map((value) => {
         if (options?.includeResultMetadata && !!value) {
           const result = value as unknown as MongoModifyResult<Document>
-          return { ...result, value: O.fromNullable(result.value) }
+          return { ...result, value: O.fromNullOr(result.value) }
         }
-        return O.fromNullable(value)
+        return O.fromNullOr(value)
       }),
       Effect.catchDefect(
         mongoErrorOrDie(errorSource(collection, "findOneAndReplace"))
@@ -544,17 +544,17 @@ export const countDocuments: {
 
 export const typed: {
   <A extends Document, I extends Document = A, R = never>(
-    schema: Schema.Schema<A, I, R>
+    schema: Schema.Schema<A>
   ): (collection: DocumentCollection) => Collection.Collection<A, I, R>
   <A extends Document, I extends Document = A, R = never>(
     collection: DocumentCollection,
-    schema: Schema.Schema<A, I, R>
+    schema: Schema.Schema<A>
   ): Collection.Collection<A, I, R>
 } = F.dual((args) => isDocumentCollection(args[0]), <A extends Document, I extends Document = A, R = never>(
   collection: DocumentCollection,
-  schema: Schema.Schema<A, I, R>
+  schema: Schema.Schema<A>
 ): Collection.Collection<A, I, R> =>
-  new Collection.CollectionImpl<A, I, R>({ collection: collection.collection, schema }))
+  new Collection.CollectionImpl<A, I, R>({ collection: collection.collection, schema }) as Collection.Collection<A, I, R>)
 
 const isDocumentCollection = (x: unknown) => x instanceof DocumentCollectionImpl
 

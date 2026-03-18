@@ -46,4 +46,4 @@ const MyTypeProjection = Schema.Struct({
   valuesMax: Schema.Int
 })
 
-await program.pipe(Effect.scoped, Effect.runPromise)
+await program.pipe(Effect.scoped, Effect.runPromise as any)

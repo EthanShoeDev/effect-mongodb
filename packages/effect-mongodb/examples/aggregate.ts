@@ -18,13 +18,13 @@ const program = Effect.gen(function*() {
   const sourceDb = MongoClient.db(sourceInstance, "aggregate")
   const sourceCollection = Db.collection(sourceDb, "records", MyType)
   yield* Collection.insertMany(sourceCollection, [
-    MyType.make({ id: 1, source: "A" }),
-    MyType.make({ id: 2, source: "B" }),
-    MyType.make({ id: 3, source: "B" }),
-    MyType.make({ id: 4, source: "C" }),
-    MyType.make({ id: 5, source: "B" }),
-    MyType.make({ id: 6, source: "C" }),
-    MyType.make({ id: 7, source: "A" })
+    MyType.makeUnsafe({ id: 1 as any, source: "A" }),
+    MyType.makeUnsafe({ id: 2 as any, source: "B" }),
+    MyType.makeUnsafe({ id: 3 as any, source: "B" }),
+    MyType.makeUnsafe({ id: 4 as any, source: "C" }),
+    MyType.makeUnsafe({ id: 5 as any, source: "B" }),
+    MyType.makeUnsafe({ id: 6 as any, source: "C" }),
+    MyType.makeUnsafe({ id: 7 as any, source: "A" })
   ])
 
   const items = yield* Collection.aggregate(sourceCollection, MyTypeAggregation, [
@@ -54,4 +54,4 @@ const MyTypeAggregation = Schema.Struct({
   elements: Schema.Array(Schema.Int)
 })
 
-await program.pipe(Effect.scoped, Effect.runPromise)
+await program.pipe(Effect.scoped, Effect.runPromise as any)

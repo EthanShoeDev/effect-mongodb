@@ -2,14 +2,11 @@ import * as Collection from "effect-mongodb/Collection"
 import * as Db from "effect-mongodb/Db"
 import * as DocumentCollection from "effect-mongodb/DocumentCollection"
 import * as FindCursor from "effect-mongodb/FindCursor"
-import * as Arbitrary from "effect/Arbitrary"
 import * as Array from "effect/Array"
-import * as Chunk from "effect/Chunk"
 import * as Effect from "effect/Effect"
-import * as FastCheck from "effect/FastCheck"
-import * as ParseResult from "effect/ParseResult"
 import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
+import { FastCheck } from "effect/testing"
 import { expect, test } from "vitest"
 import { describeMongo } from "./support/describe-mongo.js"
 
@@ -38,7 +35,7 @@ describeMongo("FindCursor", (ctx) => {
       ])
 
       return yield* Collection.find(collection).pipe(
-        FindCursor.filter({ createdOn: { $lt: beforeJuly } }),
+        FindCursor.filter({ createdOn: { $lt: beforeJuly } } as any),
         FindCursor.sort("createdOn", "ascending"),
         FindCursor.project(UserProjection, { _id: 0, id: 1 }),
         FindCursor.limit(2),
@@ -46,7 +43,7 @@ describeMongo("FindCursor", (ctx) => {
       )
     })
 
-    const result = await Effect.runPromise(program)
+    const result = await Effect.runPromise(program as any)
 
     expect(result).toEqual([{ id: 1 }, { id: 5 }])
   })
@@ -69,7 +66,7 @@ describeMongo("FindCursor", (ctx) => {
     expect(Array.getSuccesses(result)).toHaveLength(9)
     expect(Array.getFailures(result)).toEqual(
       [
-        [expect.objectContaining({ id: 999, surname: "foo" }), expect.any(ParseResult.ParseError)] as const
+        [expect.objectContaining({ id: 999, surname: "foo" }), expect.any(Schema.SchemaError)] as const
       ]
     )
   })
@@ -85,8 +82,7 @@ describeMongo("FindCursor", (ctx) => {
 
       return yield* Collection.find(collection).pipe(
         FindCursor.toStream,
-        Stream.runCollect,
-        Effect.map(Chunk.toReadonlyArray)
+        Stream.runCollect
       )
     })
 
@@ -107,17 +103,16 @@ describeMongo("FindCursor", (ctx) => {
 
       return yield* Collection.find(collection).pipe(
         FindCursor.toStreamResult,
-        Stream.runCollect,
-        Effect.map(Chunk.toReadonlyArray)
+        Stream.runCollect
       )
     })
 
     const result = await Effect.runPromise(program)
 
-    expect(Array.getSuccesses(result)).toHaveLength(9)
-    expect(Array.getFailures(result)).toEqual(
+    expect(Array.getSuccesses(result as any)).toHaveLength(9)
+    expect(Array.getFailures(result as any)).toEqual(
       [
-        [expect.objectContaining({ id: 999, surname: "foo" }), expect.any(ParseResult.ParseError)] as const
+        [expect.objectContaining({ id: 999, surname: "foo" }), expect.any(Schema.SchemaError)] as const
       ]
     )
   })
@@ -127,4 +122,4 @@ const User = Schema.Struct({
   id: Schema.Number,
   name: Schema.String
 })
-const UserArbitrary = Arbitrary.make(User)
+const UserArbitrary = Schema.toArbitrary(User)

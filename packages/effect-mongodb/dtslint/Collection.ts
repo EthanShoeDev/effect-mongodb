@@ -18,40 +18,40 @@ const collection = DocumentCollection.typed(documentCollection, MyType)
 // find
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<{ readonly birthday: Date; }[], MongoError | ParseError, never>
+// $ExpectType Effect<{ readonly birthday: Date; }[], MongoError | SchemaError, never>
 FindCursor.toArray(Collection.find(collection, { birthday: "2024-11-28" }))
 
-// $ExpectType Effect<{ readonly birthday: Date; }[], MongoError | ParseError, never>
+// $ExpectType Effect<{ readonly birthday: Date; }[], MongoError | SchemaError, never>
 F.pipe(collection, Collection.find({ birthday: "2024-11-28" }), FindCursor.toArray)
 
 // -------------------------------------------------------------------------------------
 // findOne
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 Collection.findOne(collection, { birthday: "2024-11-28" })
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.findOne({ birthday: "2024-11-28" }))
 
 // -------------------------------------------------------------------------------------
 // insertOne
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<InsertOneResult<{ readonly birthday: string; }>, MongoError | ParseError, never>
+// $ExpectType Effect<InsertOneResult<{ readonly birthday: string; }>, MongoError | SchemaError, never>
 Collection.insertOne(collection, myType)
 
-// $ExpectType Effect<InsertOneResult<{ readonly birthday: string; }>, MongoError | ParseError, never>
+// $ExpectType Effect<InsertOneResult<{ readonly birthday: string; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.insertOne(myType))
 
 // -------------------------------------------------------------------------------------
 // insertMany
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<InsertManyResult<{ readonly birthday: string; }>, MongoError | ParseError, never>
+// $ExpectType Effect<InsertManyResult<{ readonly birthday: string; }>, MongoError | SchemaError, never>
 Collection.insertMany(collection, [myType])
 
-// $ExpectType Effect<InsertManyResult<{ readonly birthday: string; }>, MongoError | ParseError, never>
+// $ExpectType Effect<InsertManyResult<{ readonly birthday: string; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.insertMany([myType]))
 
 // -------------------------------------------------------------------------------------
@@ -98,38 +98,38 @@ F.pipe(collection, Collection.updateMany({ birthday: "2024-11-28" }, { $set: { b
 // replaceOne
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<Document | UpdateResult<{ readonly birthday: string; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Document | UpdateResult<{ readonly birthday: string; }>, MongoError | SchemaError, never>
 Collection.replaceOne(collection, { birthday: "2024-11-28" }, myType)
 
-// $ExpectType Effect<Document | UpdateResult<{ readonly birthday: string; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Document | UpdateResult<{ readonly birthday: string; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.replaceOne({ birthday: "2024-11-28" }, myType))
 
 // -------------------------------------------------------------------------------------
 // findOneAndReplace
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<ModifyResult<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<ModifyResult<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 Collection.findOneAndReplace(collection, { birthday: "2024-11-28" }, myType, { includeResultMetadata: true })
 
-// $ExpectType Effect<ModifyResult<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<ModifyResult<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.findOneAndReplace({ birthday: "2024-11-28" }, myType, { includeResultMetadata: true }))
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 Collection.findOneAndReplace(collection, { birthday: "2024-11-28" }, myType, { includeResultMetadata: false })
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.findOneAndReplace({ birthday: "2024-11-28" }, myType, { includeResultMetadata: false }))
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 Collection.findOneAndReplace(collection, { birthday: "2024-11-28" }, myType, { comment: "any" })
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.findOneAndReplace({ birthday: "2024-11-28" }, myType, { comment: "any" }))
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 Collection.findOneAndReplace(collection, { birthday: "2024-11-28" }, myType)
 
-// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | ParseError, never>
+// $ExpectType Effect<Option<{ readonly birthday: Date; }>, MongoError | SchemaError, never>
 F.pipe(collection, Collection.findOneAndReplace({ birthday: "2024-11-28" }, myType))
 
 // -------------------------------------------------------------------------------------

@@ -1,13 +1,13 @@
 import * as MongoClientService from "@effect-mongodb/services/MongoClientService"
 import type * as MongoClient from "effect-mongodb/MongoClient"
 import * as Config from "effect/Config"
-import type * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import * as ServiceMap from "effect/ServiceMap"
 
 declare const mongoClient: MongoClientService.Tag<"MyMongoClient">
 
 type SomeService = { url: string }
-declare const SomeService: Context.Tag<SomeService, SomeService>
+declare const SomeService: ServiceMap.Service<SomeService, SomeService>
 
 // -------------------------------------------------------------------------------------
 // Tag

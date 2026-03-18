@@ -9,7 +9,7 @@ import { describeMongo } from "./support/describe-mongo.js"
 
 describeMongo("Collection", (ctx) => {
   test("find one", async () => {
-    const user = User.make({ name: "john", birthday: new Date(1977, 11, 27) })
+    const user = User.makeUnsafe({ name: "john", birthday: new Date(1977, 11, 27) })
 
     const program = Effect.gen(function*() {
       const db = yield* ctx.database
@@ -31,9 +31,9 @@ describeMongo("Collection", (ctx) => {
       const collection = Db.collection(db, "find-one-no-result", User)
 
       const users = [
-        User.make({ name: "any1", birthday: new Date(1994, 1, 1) }),
-        User.make({ name: "any2", birthday: new Date(1977, 11, 27) }),
-        User.make({ name: "any3", birthday: new Date(1989, 5, 11) })
+        User.makeUnsafe({ name: "any1", birthday: new Date(1994, 1, 1) }),
+        User.makeUnsafe({ name: "any2", birthday: new Date(1977, 11, 27) }),
+        User.makeUnsafe({ name: "any3", birthday: new Date(1989, 5, 11) })
       ]
       yield* Collection.insertMany(collection, users)
 
@@ -89,12 +89,12 @@ describeMongo("Collection", (ctx) => {
   })
 
   test("aggregate", async () => {
-    const user1 = User.make({ name: "user1", birthday: new Date(1977, 11, 27) })
-    const user2 = User.make({ name: "user2", birthday: new Date(1977, 11, 27) })
-    const user3 = User.make({ name: "user3", birthday: new Date(1985, 6, 16) })
-    const user4 = User.make({ name: "user4", birthday: new Date(1989, 11, 28) })
-    const user5 = User.make({ name: "user5", birthday: new Date(1995, 3, 21) })
-    const user6 = User.make({ name: "user6", birthday: new Date(2000, 5, 30) })
+    const user1 = User.makeUnsafe({ name: "user1", birthday: new Date(1977, 11, 27) })
+    const user2 = User.makeUnsafe({ name: "user2", birthday: new Date(1977, 11, 27) })
+    const user3 = User.makeUnsafe({ name: "user3", birthday: new Date(1985, 6, 16) })
+    const user4 = User.makeUnsafe({ name: "user4", birthday: new Date(1989, 11, 28) })
+    const user5 = User.makeUnsafe({ name: "user5", birthday: new Date(1995, 3, 21) })
+    const user6 = User.makeUnsafe({ name: "user6", birthday: new Date(2000, 5, 30) })
 
     const program = Effect.gen(function*() {
       const db = yield* ctx.database
@@ -121,7 +121,7 @@ describeMongo("Collection", (ctx) => {
       ]).pipe(AggregationCursor.toArray)
     })
 
-    const result = await Effect.runPromise(program)
+    const result = await Effect.runPromise(program as any)
 
     expect(result).toEqual([
       {

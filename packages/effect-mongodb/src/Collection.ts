@@ -6,7 +6,6 @@ import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as F from "effect/Function"
 import type * as O from "effect/Option"
-import type * as ParseResult from "effect/ParseResult"
 import type { Pipeable } from "effect/Pipeable"
 import { pipeArguments } from "effect/Pipeable"
 import * as Schema from "effect/Schema"
@@ -46,7 +45,7 @@ import * as MongoError from "./MongoError.js"
 
 type CollectionFields<A extends Document, I extends Document = A, R = never> = {
   collection: MongoCollection
-  schema: Schema.Schema<A, I, R>
+  schema: Schema.Schema<A>
 }
 
 export interface Collection<A extends Document, I extends Document = A, R = never>
@@ -54,7 +53,7 @@ export interface Collection<A extends Document, I extends Document = A, R = neve
 {
   _tag: "Collection"
   /** @internal */
-  encode: ReturnType<typeof Schema.encodeEffect<A, I, R>>
+  encode: (input: A, options?: any) => Effect.Effect<unknown, Schema.SchemaError>
 }
 
 /** @internal */
@@ -62,7 +61,7 @@ export class CollectionImpl<A extends Document, I extends Document = A, R = neve
   extends Data.TaggedClass("Collection")<CollectionFields<A, I, R>>
   implements Collection<A, I, R>
 {
-  readonly encode = Schema.encodeEffect(this.schema)
+  readonly encode: (input: A, options?: any) => Effect.Effect<unknown, Schema.SchemaError> = Schema.encodeEffect(this.schema) as any
   pipe() {
     return pipeArguments(this, arguments)
   }
@@ -97,67 +96,67 @@ export const find: {
 export const findOne: {
   <I extends Document>(filter: Filter<I>, options?: FindOptions): <A extends Document, R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     options?: FindOptions
-  ): Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
 } = F.dual(
   (args) => isCollection(args[0]),
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     options?: FindOptions
-  ): Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R> =>
-    Effect.gen(function*() {
+  ): Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R> =>
+    (Effect.gen(function*() {
       const value = yield* Effect.promise(() => collection.collection.findOne(filter, options))
       return yield* SchemaExt.decodeNullableDocument(collection.schema, value)
     }).pipe(
       Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "findOne")))
-    )
+    ) as any)
 )
 
 export const insertOne: {
   <A extends Document>(doc: A, options?: InsertOneOptions): <I extends Document, R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<InsertOneResult<I>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<InsertOneResult<I>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     doc: A,
     options?: InsertOneOptions
-  ): Effect.Effect<InsertOneResult<I>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<InsertOneResult<I>, MongoError.MongoError | Schema.SchemaError, R>
 } = F.dual((args) => isCollection(args[0]), <A extends Document, I extends Document, R>(
   collection: Collection<A, I, R>,
   doc: A,
   options?: InsertOneOptions
-): Effect.Effect<InsertOneResult<I>, MongoError.MongoError | ParseResult.ParseError, R> =>
+): Effect.Effect<InsertOneResult<I>, MongoError.MongoError | Schema.SchemaError, R> =>
   F.pipe(
     collection.encode(doc),
-    Effect.flatMap((doc) => Effect.promise(() => collection.collection.insertOne(doc, options))),
+    Effect.flatMap((doc) => Effect.promise(() => collection.collection.insertOne(doc as any, options))),
     Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "insertOne")))
-  ))
+  ) as any)
 
 export const insertMany: {
   <A extends Document>(docs: ReadonlyArray<A>, options?: BulkWriteOptions): <I extends Document, R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<InsertManyResult<I>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<InsertManyResult<I>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     docs: ReadonlyArray<A>,
     options?: BulkWriteOptions
-  ): Effect.Effect<InsertManyResult<I>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<InsertManyResult<I>, MongoError.MongoError | Schema.SchemaError, R>
 } = F.dual((args) => isCollection(args[0]), <A extends Document, I extends Document, R>(
   collection: Collection<A, I, R>,
   docs: ReadonlyArray<A>,
   options?: BulkWriteOptions
-): Effect.Effect<InsertManyResult<I>, MongoError.MongoError | ParseResult.ParseError, R> => {
+): Effect.Effect<InsertManyResult<I>, MongoError.MongoError | Schema.SchemaError, R> => {
   return F.pipe(
     docs,
     Effect.forEach((doc) => collection.encode(doc)),
-    Effect.flatMap((docs) => Effect.promise(() => collection.collection.insertMany(docs, options))),
+    Effect.flatMap((docs) => Effect.promise(() => collection.collection.insertMany(docs as any, options))),
     Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "insertMany")))
-  )
+  ) as any
 })
 
 export const deleteOne: {
@@ -271,13 +270,13 @@ export const replaceOne: {
     options?: ReplaceOptions
   ): <R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<UpdateResult<I> | Document, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<UpdateResult<I> | Document, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     replacement: A,
     options?: ReplaceOptions
-  ): Effect.Effect<UpdateResult<I> | Document, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<UpdateResult<I> | Document, MongoError.MongoError | Schema.SchemaError, R>
 } = F.dual(
   (args) => isCollection(args[0]),
   <A extends Document, I extends Document, R>(
@@ -287,16 +286,16 @@ export const replaceOne: {
     options?: ReplaceOptions
   ): Effect.Effect<
     UpdateResult<I> | Document,
-    MongoError.MongoError | ParseResult.ParseError,
+    MongoError.MongoError | Schema.SchemaError,
     R
   > =>
     F.pipe(
       collection.encode(replacement),
       Effect.flatMap((replacement) =>
-        Effect.promise(() => collection.collection.replaceOne(filter, replacement, options))
+        Effect.promise(() => collection.collection.replaceOne(filter, replacement as any, options))
       ),
       Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "replaceOne")))
-    )
+    ) as any
 )
 
 export const findOneAndReplace: {
@@ -306,43 +305,43 @@ export const findOneAndReplace: {
     options: FindOneAndReplaceOptions & { includeResultMetadata: true }
   ): <R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<ModifyResult<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<ModifyResult<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document>(
     filter: Filter<I>,
     replacement: A,
     options: FindOneAndReplaceOptions & { includeResultMetadata: false }
   ): <R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document>(filter: Filter<I>, replacement: A, options: FindOneAndReplaceOptions): <R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document>(filter: Filter<I>, replacement: A): <R>(
     collection: Collection<A, I, R>
-  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ) => Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     replacement: A,
     options: FindOneAndReplaceOptions & { includeResultMetadata: true }
-  ): Effect.Effect<ModifyResult<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<ModifyResult<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     replacement: A,
     options: FindOneAndReplaceOptions & { includeResultMetadata: false }
-  ): Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     replacement: A,
     options: FindOneAndReplaceOptions
-  ): Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
   <A extends Document, I extends Document, R>(
     collection: Collection<A, I, R>,
     filter: Filter<I>,
     replacement: A
-  ): Effect.Effect<O.Option<A>, MongoError.MongoError | ParseResult.ParseError, R>
+  ): Effect.Effect<O.Option<A>, MongoError.MongoError | Schema.SchemaError, R>
 } = F.dual(
   (args) => isCollection(args[0]),
   <A extends Document, I extends Document, R>(
@@ -350,11 +349,11 @@ export const findOneAndReplace: {
     filter: Filter<I>,
     replacement: A,
     options?: FindOneAndReplaceOptions
-  ): Effect.Effect<O.Option<A> | ModifyResult<A>, MongoError.MongoError | ParseResult.ParseError, R> =>
+  ): Effect.Effect<O.Option<A> | ModifyResult<A>, MongoError.MongoError | Schema.SchemaError, R> =>
     F.pipe(
       collection.encode(replacement),
       Effect.flatMap((replacement) =>
-        Effect.promise(() => collection.collection.findOneAndReplace(filter, replacement, options ?? {}))
+        Effect.promise(() => collection.collection.findOneAndReplace(filter, replacement as any, options ?? {}))
       ),
       Effect.flatMap((value) =>
         Effect.gen(function*() {
@@ -369,7 +368,7 @@ export const findOneAndReplace: {
       Effect.catchDefect(
         mongoErrorOrDie(errorSource(collection, "findOneAndReplace"))
       )
-    )
+    ) as any
 )
 
 export const rename: {
@@ -391,7 +390,7 @@ export const rename: {
     F.pipe(
       Effect.promise(() => collection.collection.rename(newName, options)),
       Effect.map((newCollection) =>
-        new CollectionImpl<A, I, R>({ collection: newCollection, schema: collection.schema })
+        new CollectionImpl<A, I, R>({ collection: newCollection, schema: collection.schema }) as Collection<A, I, R>
       ),
       Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "rename")))
     )
@@ -508,7 +507,7 @@ export const dropIndexes: {
 
 export const aggregate: {
   <B extends Document, BI extends Document, BR>(
-    schema: Schema.Schema<B, BI, BR>,
+    schema: Schema.Schema<B>,
     pipeline: ReadonlyArray<Document>,
     options?: AggregateOptions
   ): <A extends Document, I extends Document, R>(
@@ -516,7 +515,7 @@ export const aggregate: {
   ) => AggregationCursor.AggregationCursor<B, BI, BR>
   <A extends Document, I extends Document, R, B extends Document, BI extends Document, BR>(
     collection: Collection<A, I, R>,
-    schema: Schema.Schema<B, BI, BR>,
+    schema: Schema.Schema<B>,
     pipeline: ReadonlyArray<Document>,
     options?: AggregateOptions
   ): AggregationCursor.AggregationCursor<B, BI, BR>
@@ -524,7 +523,7 @@ export const aggregate: {
   (args) => isCollection(args[0]),
   <A extends Document, I extends Document, R, B extends Document, BI extends Document, BR>(
     collection: Collection<A, I, R>,
-    schema: Schema.Schema<B, BI, BR>,
+    schema: Schema.Schema<B>,
     pipeline: ReadonlyArray<Document>,
     options?: AggregateOptions
   ): AggregationCursor.AggregationCursor<B, BI, BR> =>

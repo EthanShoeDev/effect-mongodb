@@ -5,7 +5,6 @@ import * as FindCursor from "effect-mongodb/FindCursor"
 import * as MongoClient from "effect-mongodb/MongoClient"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
-import * as ParseResult from "effect/ParseResult"
 import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
 
@@ -35,9 +34,7 @@ const program = Effect.gen(function*() {
     Stream.mapEffect(
       Result.match({
         onFailure: ([document, error]) =>
-          ParseResult.TreeFormatter.formatError(error).pipe(
-            Effect.flatMap((error) => Effect.logError(`Unable to decode item`, { document, error }))
-          ),
+          Effect.logError(`Unable to decode item`, { document, error: String(error) }),
         onSuccess: (x) => Effect.log(`Elaborated ${x.name}`)
       })
     ),

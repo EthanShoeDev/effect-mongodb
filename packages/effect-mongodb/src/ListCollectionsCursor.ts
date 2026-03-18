@@ -57,7 +57,7 @@ export const toStream = <T extends DefaultCollectionInfo>(
 ): Stream.Stream<T, MongoError.MongoError> =>
   F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStream")))
+    Stream.catch((error) => Stream.fromEffect(mongoErrorOrDie(errorSource(cursor, "toStream"))(error)))
   )
 
 const errorSource = (cursor: ListCollectionsCursor, functionName: string) =>

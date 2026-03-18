@@ -8,9 +8,8 @@ const User = Schema.Struct({
 })
 type User = typeof User.Type
 type UserEncoded = typeof User.Encoded
-type UserContext = typeof User.Context
 
-declare const cursor: FindCursor.FindCursor<User, UserEncoded, UserContext>
+declare const cursor: FindCursor.FindCursor<User, UserEncoded, never>
 
 // -------------------------------------------------------------------------------------
 // filter
@@ -60,26 +59,26 @@ F.pipe(cursor, FindCursor.limit(50))
 // toArray
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<{ readonly id: number; readonly name: string; }[], MongoError | ParseError, never>
+// $ExpectType Effect<{ readonly id: number; readonly name: string; }[], MongoError | SchemaError, never>
 FindCursor.toArray(cursor)
 
 // -------------------------------------------------------------------------------------
 // toArrayEither
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<Result<{ readonly id: number; readonly name: string; }, [document: unknown, error: ParseError]>[], MongoError, never>
+// $ExpectType Effect<Result<{ readonly id: number; readonly name: string; }, [document: unknown, error: SchemaError]>[], MongoError, never>
 FindCursor.toArrayResult(cursor)
 
 // -------------------------------------------------------------------------------------
 // toStream
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Stream<{ readonly id: number; readonly name: string; }, MongoError | ParseError, never>
+// $ExpectType Stream<{ readonly id: number; readonly name: string; }, MongoError | SchemaError, never>
 FindCursor.toStream(cursor)
 
 // -------------------------------------------------------------------------------------
 // toStreamEither
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Stream<Result<{ readonly id: number; readonly name: string; }, [document: unknown, error: ParseError]>, MongoError, never>
+// $ExpectType Stream<Result<{ readonly id: number; readonly name: string; }, [document: unknown, error: SchemaError]>, MongoError, never>
 FindCursor.toStreamResult(cursor)

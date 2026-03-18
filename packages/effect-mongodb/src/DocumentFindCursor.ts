@@ -77,15 +77,15 @@ export const toStream = (
 ): Stream.Stream<Document, MongoError.MongoError> =>
   F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStream")))
+    Stream.catch((error) => Stream.fromEffect(mongoErrorOrDie(errorSource(cursor, "toStream"))(error)))
   )
 
 export const typed: {
-  <A, I = A, R = never>(schema: Schema.Schema<A, I, R>): (cursor: DocumentFindCursor) => FindCursor.FindCursor<A, I, R>
-  <A, I = A, R = never>(cursor: DocumentFindCursor, schema: Schema.Schema<A, I, R>): FindCursor.FindCursor<A, I, R>
+  <A, I = A, R = never>(schema: Schema.Schema<A>): (cursor: DocumentFindCursor) => FindCursor.FindCursor<A, I, R>
+  <A, I = A, R = never>(cursor: DocumentFindCursor, schema: Schema.Schema<A>): FindCursor.FindCursor<A, I, R>
 } = F.dual((args) => isDocumentFindCursor(args[0]), <A, I = A, R = never>(
   cursor: DocumentFindCursor,
-  schema: Schema.Schema<A, I, R>
+  schema: Schema.Schema<A>
 ): FindCursor.FindCursor<A, I, R> => new FindCursor.FindCursorImpl<A, I, R>({ cursor: cursor.cursor, schema }))
 
 const isDocumentFindCursor = (x: unknown) => x instanceof DocumentFindCursorImpl
