@@ -3,7 +3,7 @@
  */
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
-import type * as E from "effect/Either"
+import type * as Result from "effect/Result"
 import * as F from "effect/Function"
 import type * as ParseResult from "effect/ParseResult"
 import type { Pipeable } from "effect/Pipeable"
@@ -94,61 +94,67 @@ export const limit: {
 export const toArray = <A, I, R>(
   cursor: FindCursor<A, I, R>
 ): Effect.Effect<Array<A>, MongoError.MongoError | ParseResult.ParseError, R> => {
-  const decode = Schema.decodeUnknown(cursor.schema)
+  const decode = Schema.decodeUnknownEffect(cursor.schema)
   return Effect.promise(() => cursor.cursor.toArray()).pipe(
-    Effect.catchAllDefect(mongoErrorOrDie(errorSource(cursor, "toArray"))),
+    Effect.catchDefect(mongoErrorOrDie(errorSource(cursor, "toArray"))),
     Effect.flatMap(Effect.forEach((x) => decode(x)))
   )
 }
 
-export const toArrayEither = <A, I, R>(
+export const toArrayResult = <A, I, R>(
   cursor: FindCursor<A, I, R>
 ): Effect.Effect<
-  Array<E.Either<A, [document: unknown, error: ParseResult.ParseError]>>,
+  Array<Result.Result<A, [document: unknown, error: ParseResult.ParseError]>>,
   MongoError.MongoError,
   R
 > => {
-  const decode = Schema.decodeUnknown(cursor.schema)
+  const decode = Schema.decodeUnknownEffect(cursor.schema)
   return Effect.promise(() => cursor.cursor.toArray()).pipe(
-    Effect.catchAllDefect(mongoErrorOrDie(errorSource(cursor, "toArrayEither"))),
+    Effect.catchDefect(mongoErrorOrDie(errorSource(cursor, "toArrayResult"))),
     Effect.flatMap(Effect.forEach((x) =>
       F.pipe(
         decode(x),
         Effect.mapError((error) => Tuple.make(x, error)),
-        Effect.either
+        Effect.result
       )
     ))
   )
 }
 
+/** @deprecated Use toArrayResult instead */
+export const toArrayEither = toArrayResult
+
 export const toStream = <A, I, R>(
   cursor: FindCursor<A, I, R>
 ): Stream.Stream<A, MongoError.MongoError | ParseResult.ParseError, R> => {
-  const decode = Schema.decodeUnknown(cursor.schema)
+  const decode = Schema.decodeUnknownEffect(cursor.schema)
   return F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catchAll(mongoErrorOrDie(errorSource(cursor, "toStream"))),
+    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStream"))),
     Stream.mapEffect((x) => decode(x))
   )
 }
 
-export const toStreamEither = <A, I, R>(
+export const toStreamResult = <A, I, R>(
   cursor: FindCursor<A, I, R>
-): Stream.Stream<E.Either<A, [document: unknown, error: ParseResult.ParseError]>, MongoError.MongoError, R> => {
-  const decode = Schema.decodeUnknown(cursor.schema)
+): Stream.Stream<Result.Result<A, [document: unknown, error: ParseResult.ParseError]>, MongoError.MongoError, R> => {
+  const decode = Schema.decodeUnknownEffect(cursor.schema)
   return F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catchAll(mongoErrorOrDie(errorSource(cursor, "toStreamEither"))),
+    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStreamResult"))),
     Stream.mapEffect((x) =>
       F.pipe(
         // keep new line
         decode(x),
         Effect.mapError((error) => Tuple.make(x, error)),
-        Effect.either
+        Effect.result
       )
     )
   )
 }
+
+/** @deprecated Use toStreamResult instead */
+export const toStreamEither = toStreamResult
 
 const isFindCursor = (x: unknown): x is FindCursor<unknown> => x instanceof FindCursorImpl
 

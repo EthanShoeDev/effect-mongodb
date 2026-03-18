@@ -61,13 +61,13 @@ describeMongo("FindCursor", (ctx) => {
       yield* DocumentCollection.insertOne(documentCollection, { id: 999, surname: "foo" })
       yield* Collection.insertMany(collection, FastCheck.sample(UserArbitrary, 3))
 
-      return yield* Collection.find(collection).pipe(FindCursor.toArrayEither)
+      return yield* Collection.find(collection).pipe(FindCursor.toArrayResult)
     })
 
     const result = await Effect.runPromise(program)
 
-    expect(Array.getRights(result)).toHaveLength(9)
-    expect(Array.getLefts(result)).toEqual(
+    expect(Array.getSuccesses(result)).toHaveLength(9)
+    expect(Array.getFailures(result)).toEqual(
       [
         [expect.objectContaining({ id: 999, surname: "foo" }), expect.any(ParseResult.ParseError)] as const
       ]
@@ -106,7 +106,7 @@ describeMongo("FindCursor", (ctx) => {
       yield* Collection.insertMany(collection, FastCheck.sample(UserArbitrary, 3))
 
       return yield* Collection.find(collection).pipe(
-        FindCursor.toStreamEither,
+        FindCursor.toStreamResult,
         Stream.runCollect,
         Effect.map(Chunk.toReadonlyArray)
       )
@@ -114,8 +114,8 @@ describeMongo("FindCursor", (ctx) => {
 
     const result = await Effect.runPromise(program)
 
-    expect(Array.getRights(result)).toHaveLength(9)
-    expect(Array.getLefts(result)).toEqual(
+    expect(Array.getSuccesses(result)).toHaveLength(9)
+    expect(Array.getFailures(result)).toEqual(
       [
         [expect.objectContaining({ id: 999, surname: "foo" }), expect.any(ParseResult.ParseError)] as const
       ]

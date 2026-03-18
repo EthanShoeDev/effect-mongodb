@@ -67,8 +67,8 @@ FindCursor.toArray(cursor)
 // toArrayEither
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Effect<Either<{ readonly id: number; readonly name: string; }, [document: unknown, error: ParseError]>[], MongoError, never>
-FindCursor.toArrayEither(cursor)
+// $ExpectType Effect<Result<{ readonly id: number; readonly name: string; }, [document: unknown, error: ParseError]>[], MongoError, never>
+FindCursor.toArrayResult(cursor)
 
 // -------------------------------------------------------------------------------------
 // toStream
@@ -81,5 +81,5 @@ FindCursor.toStream(cursor)
 // toStreamEither
 // -------------------------------------------------------------------------------------
 
-// $ExpectType Stream<Either<{ readonly id: number; readonly name: string; }, [document: unknown, error: ParseError]>, MongoError, never>
-FindCursor.toStreamEither(cursor)
+// $ExpectType Stream<Result<{ readonly id: number; readonly name: string; }, [document: unknown, error: ParseError]>, MongoError, never>
+FindCursor.toStreamResult(cursor)

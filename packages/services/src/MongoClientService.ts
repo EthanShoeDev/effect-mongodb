@@ -7,11 +7,12 @@ import type * as Brand from "effect/Brand"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as ServiceMap from "effect/ServiceMap"
 
 export type MongoClientService<K extends string> = MongoClient.MongoClient & Brand.Brand<K>
 
 export type Tag<K extends string> = Context.Tag<MongoClientService<K>, MongoClientService<K>>
-export const Tag = <K extends string>(key: K): Tag<K> => Context.GenericTag<MongoClientService<K>>(key)
+export const Tag = <K extends string>(key: K): Tag<K> => ServiceMap.Service<MongoClientService<K>>(key)
 export type Service<T extends Tag<any>> = Context.Tag.Service<T>
 
 export const layerEffect = <MongoClientK extends string, E = never, R = never>(
@@ -31,7 +32,7 @@ export const layer = <MongoClientK extends string>(
 ): Layer.Layer<MongoClientService<MongoClientK>, MongoError.MongoError> =>
   Layer.scopedContext(Effect.gen(function*() {
     const client = yield* MongoClient.connectScoped(url, options)
-    return Context.make(clientTag, client as MongoClientService<MongoClientK>)
+    return ServiceMap.make(clientTag, client as MongoClientService<MongoClientK>)
   }))
 
 export const fromMongoClient = <MongoClientK extends string, E = never, R = never>(

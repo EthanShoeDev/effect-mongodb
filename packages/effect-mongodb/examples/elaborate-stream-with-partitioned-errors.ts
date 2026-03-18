@@ -4,7 +4,7 @@ import * as DocumentFindCursor from "effect-mongodb/DocumentFindCursor"
 import * as FindCursor from "effect-mongodb/FindCursor"
 import * as MongoClient from "effect-mongodb/MongoClient"
 import * as Effect from "effect/Effect"
-import * as E from "effect/Either"
+import * as Result from "effect/Result"
 import * as ParseResult from "effect/ParseResult"
 import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
@@ -31,14 +31,14 @@ const program = Effect.gen(function*() {
 
   yield* DocumentCollection.find(sourceCollection).pipe(
     DocumentFindCursor.typed(MyType),
-    FindCursor.toStreamEither,
+    FindCursor.toStreamResult,
     Stream.mapEffect(
-      E.match({
-        onLeft: ([document, error]) =>
+      Result.match({
+        onFailure: ([document, error]) =>
           ParseResult.TreeFormatter.formatError(error).pipe(
             Effect.flatMap((error) => Effect.logError(`Unable to decode item`, { document, error }))
           ),
-        onRight: (x) => Effect.log(`Elaborated ${x.name}`)
+        onSuccess: (x) => Effect.log(`Elaborated ${x.name}`)
       })
     ),
     Stream.runDrain

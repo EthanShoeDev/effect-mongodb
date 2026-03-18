@@ -35,9 +35,9 @@ export class AggregationCursorImpl<A, I = A, R = never>
 export const toArray = <A, I, R>(
   cursor: AggregationCursor<A, I, R>
 ): Effect.Effect<Array<A>, MongoError.MongoError | ParseResult.ParseError, R> => {
-  const decode = Schema.decodeUnknown(cursor.schema)
+  const decode = Schema.decodeUnknownEffect(cursor.schema)
   return Effect.promise(() => cursor.cursor.toArray()).pipe(
-    Effect.catchAllDefect(mongoErrorOrDie(errorSource(cursor, "toArray"))),
+    Effect.catchDefect(mongoErrorOrDie(errorSource(cursor, "toArray"))),
     Effect.flatMap(Effect.forEach((x) => decode(x)))
   )
 }
@@ -45,10 +45,10 @@ export const toArray = <A, I, R>(
 export const toStream = <A, I, R>(
   cursor: AggregationCursor<A, I, R>
 ): Stream.Stream<A, MongoError.MongoError | ParseResult.ParseError, R> => {
-  const decode = Schema.decodeUnknown(cursor.schema)
+  const decode = Schema.decodeUnknownEffect(cursor.schema)
   return F.pipe(
     Stream.fromAsyncIterable(cursor.cursor, F.identity),
-    Stream.catchAll(mongoErrorOrDie(errorSource(cursor, "toStream"))),
+    Stream.catch(mongoErrorOrDie(errorSource(cursor, "toStream"))),
     Stream.mapEffect((x) => decode(x))
   )
 }

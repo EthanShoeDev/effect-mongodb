@@ -54,7 +54,7 @@ export interface Collection<A extends Document, I extends Document = A, R = neve
 {
   _tag: "Collection"
   /** @internal */
-  encode: ReturnType<typeof Schema.encode<A, I, R>>
+  encode: ReturnType<typeof Schema.encodeEffect<A, I, R>>
 }
 
 /** @internal */
@@ -62,7 +62,7 @@ export class CollectionImpl<A extends Document, I extends Document = A, R = neve
   extends Data.TaggedClass("Collection")<CollectionFields<A, I, R>>
   implements Collection<A, I, R>
 {
-  readonly encode = Schema.encode(this.schema)
+  readonly encode = Schema.encodeEffect(this.schema)
   pipe() {
     return pipeArguments(this, arguments)
   }
@@ -114,7 +114,7 @@ export const findOne: {
       const value = yield* Effect.promise(() => collection.collection.findOne(filter, options))
       return yield* SchemaExt.decodeNullableDocument(collection.schema, value)
     }).pipe(
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "findOne")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "findOne")))
     )
 )
 
@@ -135,7 +135,7 @@ export const insertOne: {
   F.pipe(
     collection.encode(doc),
     Effect.flatMap((doc) => Effect.promise(() => collection.collection.insertOne(doc, options))),
-    Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "insertOne")))
+    Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "insertOne")))
   ))
 
 export const insertMany: {
@@ -156,7 +156,7 @@ export const insertMany: {
     docs,
     Effect.forEach((doc) => collection.encode(doc)),
     Effect.flatMap((docs) => Effect.promise(() => collection.collection.insertMany(docs, options))),
-    Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "insertMany")))
+    Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "insertMany")))
   )
 })
 
@@ -177,7 +177,7 @@ export const deleteOne: {
     options?: DeleteOptions
   ): Effect.Effect<DeleteResult, MongoError.MongoError, R> =>
     Effect.promise(() => collection.collection.deleteOne(filter, options)).pipe(
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "deleteOne")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "deleteOne")))
     )
 )
 
@@ -198,7 +198,7 @@ export const deleteMany: {
     options?: DeleteOptions
   ): Effect.Effect<DeleteResult, MongoError.MongoError, R> =>
     Effect.promise(() => collection.collection.deleteMany(filter, options)).pipe(
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "deleteMany")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "deleteMany")))
     )
 )
 
@@ -230,7 +230,7 @@ export const updateOne: {
         Array.isArray(update) ? [...update] : update as UpdateFilter<Document>,
         options
       )
-    ).pipe(Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "updateOne"))))
+    ).pipe(Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "updateOne"))))
 )
 
 export const updateMany: {
@@ -261,7 +261,7 @@ export const updateMany: {
         Array.isArray(update) ? [...update] : update as UpdateFilter<Document>,
         options
       )
-    ).pipe(Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "updateMany"))))
+    ).pipe(Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "updateMany"))))
 )
 
 export const replaceOne: {
@@ -295,7 +295,7 @@ export const replaceOne: {
       Effect.flatMap((replacement) =>
         Effect.promise(() => collection.collection.replaceOne(filter, replacement, options))
       ),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "replaceOne")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "replaceOne")))
     )
 )
 
@@ -366,7 +366,7 @@ export const findOneAndReplace: {
           return yield* SchemaExt.decodeNullableDocument(collection.schema, value)
         })
       ),
-      Effect.catchAllDefect(
+      Effect.catchDefect(
         mongoErrorOrDie(errorSource(collection, "findOneAndReplace"))
       )
     )
@@ -393,7 +393,7 @@ export const rename: {
       Effect.map((newCollection) =>
         new CollectionImpl<A, I, R>({ collection: newCollection, schema: collection.schema })
       ),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "rename")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "rename")))
     )
 )
 
@@ -413,7 +413,7 @@ export const drop: {
   ): Effect.Effect<boolean, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.drop(options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "drop")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "drop")))
     )
 )
 
@@ -438,7 +438,7 @@ export const createIndexes: {
   ): Effect.Effect<Array<string>, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.createIndexes([...indexSpecs], options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "createIndexes")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "createIndexes")))
     )
 )
 
@@ -460,7 +460,7 @@ export const createIndex: {
   ): Effect.Effect<string, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.createIndex(indexSpec, options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "createIndex")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "createIndex")))
     )
 )
 
@@ -482,7 +482,7 @@ export const dropIndex: {
   ): Effect.Effect<Document, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.dropIndex(indexName, options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "dropIndex")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "dropIndex")))
     )
 )
 
@@ -502,7 +502,7 @@ export const dropIndexes: {
   ): Effect.Effect<boolean, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.dropIndexes(options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "dropIndexes")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "dropIndexes")))
     )
 )
 
@@ -550,7 +550,7 @@ export const estimatedDocumentCount: {
   ): Effect.Effect<number, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.estimatedDocumentCount(options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "estimatedDocumentCount")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "estimatedDocumentCount")))
     )
 )
 
@@ -572,7 +572,7 @@ export const countDocuments: {
   ): Effect.Effect<number, MongoError.MongoError, R> =>
     F.pipe(
       Effect.promise(() => collection.collection.countDocuments(filter, options)),
-      Effect.catchAllDefect(mongoErrorOrDie(errorSource(collection, "countDocuments")))
+      Effect.catchDefect(mongoErrorOrDie(errorSource(collection, "countDocuments")))
     )
 )
 

@@ -7,6 +7,6 @@ import type { Document } from "mongodb"
 export const decodeNullableDocument = <A, I, R>(schema: Schema.Schema<A, I, R>, value: Document | null) =>
   Effect.gen(function*() {
     if (value === null) return O.none()
-    const decoded = yield* Schema.decodeUnknown(schema)(value)
+    const decoded = yield* Schema.decodeUnknownEffect(schema)(value)
     return O.some(decoded)
   })
